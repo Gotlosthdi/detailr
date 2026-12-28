@@ -642,7 +642,7 @@ export default function BookingFlow({ shop, onSubmit, initialPanels = [] }) {
                   <input id="name" className="field" autoComplete="name" value={form.customer.name} onChange={(e) => setForm((f) => ({ ...f, customer: { ...f.customer, name: e.target.value } }))} aria-invalid={!!errors.name} />
                 </Field>
                 <Field id="phone" label="Mobile (WhatsApp)" error={errors.phone} hint="You will use it to track your car.">
-                  <input id="phone" className="field tnum" type="tel" autoComplete="tel" inputMode="tel" placeholder="+971 50 123 4567" value={form.customer.phone} onChange={(e) => setForm((f) => ({ ...f, customer: { ...f.customer, phone: e.target.value } }))} aria-invalid={!!errors.phone} />
+                  <input id="phone" className="field tnum" type="tel" autoComplete="tel" inputMode="tel" placeholder="+ country code and number" value={form.customer.phone} onChange={(e) => setForm((f) => ({ ...f, customer: { ...f.customer, phone: e.target.value } }))} aria-invalid={!!errors.phone} />
                 </Field>
               </div>
             </div>

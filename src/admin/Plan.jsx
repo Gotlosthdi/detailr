@@ -6,10 +6,9 @@
 import { useState } from "react";
 import { CreditCard, Check } from "lucide-react";
 import { toast } from "../fx";
-import { PADDLE, PLAN, usd, aedApprox, paddleReady, loadPaddle } from "./billingConfig";
+import { PADDLE, PLAN, usd, paddleReady, loadPaddle } from "./billingConfig";
 
 const money = usd;
-const aed = aedApprox;
 
 export function PlanTab({ settings }) {
   const ready = paddleReady();
@@ -46,7 +45,7 @@ export function PlanTab({ settings }) {
           <p className="tnum"><span className="text-white text-[2rem] font-semibold">{money(PLAN.monthly)}</span> <span className="text-[color:var(--ink-2)]">a month</span></p>
           <p className="tnum text-[color:var(--ink-2)]">{money(PLAN.setup)} one-time set-up</p>
         </div>
-        <p className="text-[14px] text-[color:var(--ink-3)] mt-1 tnum">{money(PLAN.monthly)} is {aed(PLAN.monthly)}; {money(PLAN.setup)} is {aed(PLAN.setup)}. Billed in US dollars; any VAT is shown at checkout.</p>
+        <p className="text-[14px] text-[color:var(--ink-3)] mt-1 tnum">Billed in US dollars; any VAT is shown at checkout.</p>
 
         <ul className="mt-5 space-y-2">
           {PLAN.includes.map((line) => (

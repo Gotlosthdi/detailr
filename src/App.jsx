@@ -552,7 +552,7 @@ const BOOKING_ERRORS = [
   [/too many/i, "That's a lot of bookings in a short time. Wait an hour, or message the studio on WhatsApp."],
   [/vehicle size/i, "Go back to the first step and choose your car's size."],
   [/fully booked/i, "That day is fully booked. Pick another date."],
-  [/valid phone/i, "Check your phone number. Include the country code if you're outside the UAE."],
+  [/valid phone/i, "Check your phone number and include the country code."],
   [/name/i, "Please enter your name."],
   [/plate/i, "Please enter your registration plate."],
   [/date/i, "Please choose a date from today onwards."],

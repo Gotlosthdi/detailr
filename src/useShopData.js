@@ -9,12 +9,12 @@ import { supabase } from "./supabase";
 
 const DEFAULT_SETTINGS = {
   id: 1,
-  shop_name: "Detailr Studio",
+  shop_name: "Your Studio",
   tagline: "Paint Protection Film",
   city: "",
   contact_phone: "",
   contact_email: "",
-  currency: "AED",
+  currency: "USD",
   bay_limit: 6,
   size_multipliers: { Hatch: 1.0, Sedan: 1.0, Mid: 1.2, Large: 1.4 },
 };

@@ -33,46 +33,46 @@ function sampleJobs(stages, packages) {
   const fullBody = ["hood", "front_bumper", "front_fenders", "side_mirrors", "a_pillars", "roof", "front_doors", "rear_doors", "rear_quarters", "rear_bumper", "boot"];
   const bookings = [
     {
-      id: 1041, created_at: at(-5), customer_name: "Saeed Rahman", customer_phone: "+971 50 000 1041",
-      vehicle_make: "Lexus", vehicle_model: "LX600", vehicle_year: "2026", vehicle_reg: "AD 7 60026", vehicle_size: "Large SUV",
+      id: 1041, created_at: at(-5), customer_name: "Alex Morgan", customer_phone: "+1 555 000 1041",
+      vehicle_make: "Lexus", vehicle_model: "LX600", vehicle_year: "2026", vehicle_reg: "DEMO 1", vehicle_size: "Large SUV",
       package_id: pkg("ppf_nshield_gloss"), panels: [...fullBody, "door_edges", "door_cups", "rocker_panels", "headlights"], addons: ["headlight_ppf"],
-      booking_date: day(-2), status: st("Paint correction", 4), total_price: 6999, bay: 1,
+      booking_date: day(-2), status: st("Paint correction", 4), total_price: 7820, bay: 1,
       check_in: { at: at(-2), fuel: "Half", damage: ["front_bumper", "rear_bumper"], odometer: 18420, belongings: "Child seat in the back", damage_note: "Stone chips on the front bumper, light scuff on the rear bumper corner." },
     },
     {
-      id: 1042, created_at: at(-3), customer_name: "Rashid Karim", customer_phone: "+971 50 000 1042",
-      vehicle_make: "Nissan", vehicle_model: "Patrol", vehicle_year: "2025", vehicle_reg: "AD 14 88310", vehicle_size: "Large SUV",
+      id: 1042, created_at: at(-3), customer_name: "Sam Lee", customer_phone: "+1 555 000 1042",
+      vehicle_make: "Nissan", vehicle_model: "Patrol", vehicle_year: "2025", vehicle_reg: "DEMO 2", vehicle_size: "Large SUV",
       package_id: pkg("ppf_dual_tone"), panels: [], addons: [],
-      booking_date: day(-1), status: st("Inspection under lights", 2), total_price: 1499, bay: 2,
+      booking_date: day(-1), status: st("Inspection under lights", 2), total_price: 1260, bay: 2,
       check_in: { at: at(-1), fuel: "Three quarters", damage: [], odometer: 6230 },
     },
     {
-      id: 1043, created_at: at(-1), customer_name: "Mariam Al Hosani", customer_phone: "+971 50 000 1043",
-      vehicle_make: "Porsche", vehicle_model: "911 Carrera", vehicle_year: "2025", vehicle_reg: "AD 5 31907", vehicle_size: "Sedan",
-      package_id: pkg("ppf_nshield_gloss"), panels: ["hood", "front_bumper", "front_fenders", "side_mirrors"], addons: [],
-      booking_date: day(0), status: st("Car received", 1), total_price: 3499, bay: null, check_in: null,
+      id: 1043, created_at: at(-1), customer_name: "Jordan Diaz", customer_phone: "+1 555 000 1043",
+      vehicle_make: "Porsche", vehicle_model: "911 Carrera", vehicle_year: "2025", vehicle_reg: "DEMO 3", vehicle_size: "Sedan",
+      package_id: pkg("ppf_partial"), panels: ["hood", "front_bumper", "front_fenders", "side_mirrors"], addons: [],
+      booking_date: day(0), status: st("Car received", 1), total_price: 1800, bay: null, check_in: null,
     },
     {
-      id: 1044, created_at: at(-8), customer_name: "Layla Haddad", customer_phone: "+971 50 000 1044",
-      vehicle_make: "Lexus", vehicle_model: "RX", vehicle_year: "2024", vehicle_reg: "AD 2 41175", vehicle_size: "SUV",
+      id: 1044, created_at: at(-8), customer_name: "Taylor Reed", customer_phone: "+1 555 000 1044",
+      vehicle_make: "Lexus", vehicle_model: "RX", vehicle_year: "2024", vehicle_reg: "DEMO 4", vehicle_size: "SUV",
       package_id: pkg("ppf_nshield_matte"), extra_packages: ["tint_ceramic", "cer_exterior"].filter((id) => packages.some((p) => p.id === id)),
       panels: fullBody, addons: ["interior_ceramic", "windshield_film"],
-      booking_date: day(-7), status: stages[finalIdx >= 0 ? finalIdx : stages.length - 1]?.name, total_price: 8397, bay: null,
+      booking_date: day(-7), status: stages[finalIdx >= 0 ? finalIdx : stages.length - 1]?.name, total_price: 9490, bay: null,
       completed_at: at(-1, 17, 40),
       check_in: { at: at(-7), fuel: "Quarter", damage: ["hood"], odometer: 32110, damage_note: "Swirl marks on the bonnet before correction." },
     },
     {
-      id: 1045, created_at: at(-2), customer_name: "Yousef Nasser", customer_phone: "+971 50 000 1045",
-      vehicle_make: "Toyota", vehicle_model: "Land Cruiser", vehicle_year: "2026", vehicle_reg: "AD 9 20517", vehicle_size: "Large SUV",
+      id: 1045, created_at: at(-2), customer_name: "Chris Walker", customer_phone: "+1 555 000 1045",
+      vehicle_make: "Toyota", vehicle_model: "Land Cruiser", vehicle_year: "2026", vehicle_reg: "DEMO 5", vehicle_size: "Large SUV",
       package_id: pkg("bundle_protection"), panels: [], addons: [],
-      booking_date: day(6), status: stages[0]?.name, total_price: 11999, bay: null, check_in: null,
+      booking_date: day(6), status: stages[0]?.name, total_price: 11900, bay: null, check_in: null,
     },
   ];
   const payments = [
     { id: 1, booking_id: 1041, amount: 2000, kind: "deposit", method: "card", paid_at: at(-5, 11, 20) },
     { id: 2, booking_id: 1042, amount: 500, kind: "deposit", method: "transfer", paid_at: at(-3, 11, 0) },
     { id: 3, booking_id: 1044, amount: 2000, kind: "deposit", method: "cash", paid_at: at(-8, 10, 30) },
-    { id: 4, booking_id: 1044, amount: 4999, kind: "payment", method: "card", paid_at: at(0, 12, 0) },
+    { id: 4, booking_id: 1044, amount: 7490, kind: "payment", method: "card", paid_at: at(0, 12, 0) },
     { id: 5, booking_id: 1045, amount: 3000, kind: "deposit", method: "link", paid_at: at(-2, 18, 45) },
   ];
   bookings.forEach((b) => Object.assign(b, { credits: b.credits || {}, amount_paid: 0, completed_at: b.completed_at || null, technician: null }));

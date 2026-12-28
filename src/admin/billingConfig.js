@@ -11,7 +11,7 @@ export const PADDLE = {
 };
 
 // The one Detailr plan. Shown in admin (Your plan) and on the public /pricing page.
-// Paddle bills in US dollars; AED is shown alongside at the pegged rate.
+// Paddle bills in US dollars.
 export const PLAN = {
   name: "Detailr Studio",
   setup: 409,
@@ -27,7 +27,6 @@ export const PLAN = {
   ],
 };
 export const usd = (n) => "$" + n.toLocaleString("en-US");
-export const aedApprox = (n) => "about AED " + (Math.round((n * 3.6725) / 10) * 10).toLocaleString("en-US");
 
 export const paddleReady = () => Boolean(PADDLE.clientToken && PADDLE.setupPriceId && PADDLE.monthlyPriceId);
 

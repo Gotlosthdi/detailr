@@ -936,17 +936,17 @@ const SettingsTab = ({ settings }) => {
           <Field label="Tagline"><TextInput value={edit.tagline || ""} onChange={(e) => setEdit({ ...edit, tagline: e.target.value })} className="md:col-span-2" /></Field>
           <Field label="Contact Phone"><TextInput value={edit.contact_phone || ""} onChange={(e) => setEdit({ ...edit, contact_phone: e.target.value })} /></Field>
           <Field label="Contact Email"><TextInput value={edit.contact_email || ""} onChange={(e) => setEdit({ ...edit, contact_email: e.target.value })} /></Field>
-          <Field label="WhatsApp number (with country code)"><TextInput value={edit.whatsapp || ""} onChange={(e) => setEdit({ ...edit, whatsapp: e.target.value })} placeholder="+971 50 000 0000" /></Field>
+          <Field label="WhatsApp number (with country code)"><TextInput value={edit.whatsapp || ""} onChange={(e) => setEdit({ ...edit, whatsapp: e.target.value })} placeholder="+ country code and number" /></Field>
           <Field label="Address label"><TextInput value={edit.address_label || ""} onChange={(e) => setEdit({ ...edit, address_label: e.target.value })} placeholder="Street / area, City" /></Field>
           <Field label="Social profiles (one link per line, shown as icons in the footer)">
             <textarea rows={4} className="field" value={edit.social_text ?? (edit.social_links || []).join("\n")} onChange={(e) => setEdit({ ...edit, social_text: e.target.value })} placeholder="https://www.instagram.com/yourstudio" />
           </Field>
           <Field label="New-booking WhatsApp alerts (one number per line, with country code; private to staff)">
-            <textarea rows={2} className="field" disabled={alertText === null} value={alertText ?? ""} onChange={(e) => setAlertText(e.target.value)} placeholder="+971 50 000 0000" />
+            <textarea rows={2} className="field" disabled={alertText === null} value={alertText ?? ""} onChange={(e) => setAlertText(e.target.value)} placeholder="+ country code and number" />
           </Field>
           <Field label="Google review link"><TextInput value={edit.google_review_url || ""} onChange={(e) => setEdit({ ...edit, google_review_url: e.target.value })} placeholder="https://g.page/r/…/review" /></Field>
-          <Field label="Locale (number and date format)"><TextInput value={edit.locale || ""} onChange={(e) => setEdit({ ...edit, locale: e.target.value })} placeholder="en-AE" /></Field>
-          <Field label="Time zone"><TextInput value={edit.timezone || ""} onChange={(e) => setEdit({ ...edit, timezone: e.target.value })} placeholder="Asia/Dubai" /></Field>
+          <Field label="Locale (number and date format)"><TextInput value={edit.locale || ""} onChange={(e) => setEdit({ ...edit, locale: e.target.value })} placeholder="en-US" /></Field>
+          <Field label="Time zone"><TextInput value={edit.timezone || ""} onChange={(e) => setEdit({ ...edit, timezone: e.target.value })} placeholder="Europe/London" /></Field>
           <Field label="Demo notice (banner; leave empty for a live studio)"><TextInput value={edit.demo_notice || ""} onChange={(e) => setEdit({ ...edit, demo_notice: e.target.value })} placeholder="Demo, not a live booking site" /></Field>
         </div>
       </div>

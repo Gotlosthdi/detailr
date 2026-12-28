@@ -20,6 +20,9 @@ const lookUp = async (q) => {
   return data ? { booking: data } : { problem: "none" };
 };
 
+// The job a visitor to a demo studio can open without booking first.
+const SAMPLE = { plate: "DEMO 2", last4: "0002" };
+
 const PROBLEMS = {
   none: ["No booking found", "Check the registration number and the mobile number you booked with."],
   limit: ["Too many tries", "Wait 15 minutes and try again, or message the studio."],
@@ -59,6 +62,16 @@ export default function TrackingView({ packages, stages, addons = [], settings, 
     setProblem(null);
     setBooking(null);
     run({ plate: plate.trim(), last4: digits.slice(-4) });
+  };
+
+  const showSample = () => {
+    if (busy) return;
+    setPlate(SAMPLE.plate);
+    setPhone(SAMPLE.last4);
+    setBusy(true);
+    setProblem(null);
+    setBooking(null);
+    run(SAMPLE);
   };
 
   // Straight after booking, the plate and digits are already known
@@ -104,11 +117,16 @@ export default function TrackingView({ packages, stages, addons = [], settings, 
         <div>
           <label htmlFor="t-phone" className="field-label">Mobile number</label>
           <input id="t-phone" type="tel" className="field tracking-wider" autoComplete="tel" maxLength={25}
-            placeholder="050 123 4567" value={phone} onChange={(e) => { setPhone(e.target.value.replace(/[^\d+\s()-]/g, "")); setProblem(null); }} />
+            placeholder="Last 4 digits are enough" value={phone} onChange={(e) => { setPhone(e.target.value.replace(/[^\d+\s()-]/g, "")); setProblem(null); }} />
         </div>
         <button type="submit" disabled={!canSearch || busy} className="btn btn-primary !min-h-[52px] sm:col-span-2">
           <Search size={17} aria-hidden="true" /> Find my car
         </button>
+        {settings?.demo_notice && !booking && (
+          <button type="button" onClick={showSample} disabled={busy} className="btn btn-ghost !min-h-[52px] sm:col-span-2">
+            See a sample car
+          </button>
+        )}
       </form>
 
       <div aria-live="polite">

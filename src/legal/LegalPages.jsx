@@ -11,7 +11,7 @@
 
 import { useEffect } from "react";
 import { Check } from "lucide-react";
-import { PLAN, usd, aedApprox } from "../admin/billingConfig";
+import { PLAN, usd } from "../admin/billingConfig";
 
 const env = import.meta.env;
 const LEGAL = {
@@ -78,7 +78,7 @@ function Pricing() {
           <p className="tnum m-0"><span className="text-white text-[2rem] font-semibold">{usd(PLAN.monthly)}</span> a month</p>
           <p className="tnum m-0">plus {usd(PLAN.setup)} one-time set-up</p>
         </div>
-        <p className="text-[14px] text-[color:var(--ink-3)] mt-1 tnum">Prices in US dollars ({usd(PLAN.monthly)} is {aedApprox(PLAN.monthly)}; {usd(PLAN.setup)} is {aedApprox(PLAN.setup)}). Sales tax or VAT is added at checkout where it applies.</p>
+        <p className="text-[14px] text-[color:var(--ink-3)] mt-1 tnum">Prices in US dollars. Sales tax or VAT is added at checkout where it applies.</p>
         <ul className="mt-5 space-y-2 list-none p-0">
           {PLAN.includes.map((line) => (
             <li key={line} className="flex gap-2.5 text-[15px] text-[color:var(--ink)]">
