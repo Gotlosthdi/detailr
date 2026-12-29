@@ -10,6 +10,11 @@ export function packagePrice(pkg, size, sizeMultipliers = {}) {
   return Number(pkg.base_price || 0) * (Number(sizeMultipliers[size]) || 1);
 }
 
+// Price once panels are chosen. A full-body price only holds for the whole
+// car: with fewer panels the studio quotes it.
+export const servicePrice = (pkg, size, sizeMultipliers, picked, total) =>
+  pkg?.full_body && picked < total ? null : packagePrice(pkg, size, sizeMultipliers);
+
 // "From" price shown on a package card before a size is known.
 export function packageFromPrice(pkg) {
   if (!pkg || pkg.price_on_request) return null;

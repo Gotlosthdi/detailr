@@ -9,7 +9,7 @@
 //   selectedPanels : mesh ids currently selected
 //   onToggle(id)   : called with a mesh id when a surface is tapped
 //   availableIds   : mesh ids that can be picked (null = all)
-//   hologram       : draw parts without film as a blueprint (off when the whole car is covered)
+//   hologram       : draw parts without film as a blueprint (off once the whole car is covered)
 //   labels         : optional { meshId: "Hood" } names for the hover label
 //   finish         : gloss | matte | satin | colour
 //   filmColor      : hex, used when finish is colour
@@ -332,6 +332,12 @@ export default function Car3D({
       if (!dragging && Math.abs(vyaw) > 0.0003) { view.yaw += vyaw; vyaw *= 0.93; active = true; }
       if (dragging) active = true;
       if (stepZones(dt)) active = true;
+      const holo = blueprint.current ? 1 : 0;
+      if (shared.uHolo.value !== holo) {
+        const step = reduceMotion ? 1 : dt / 0.45;
+        shared.uHolo.value = holo > shared.uHolo.value ? Math.min(1, shared.uHolo.value + step) : Math.max(0, shared.uHolo.value - step);
+        active = true;
+      }
       if (shared.uHolo.value > 0 && state.mesh && !reduceMotion) active = true; // hologram scanlines keep moving
       shared.uTime.value = now / 1000;
       placeCamera();
@@ -686,8 +692,9 @@ export default function Car3D({
 
   useEffect(() => {
     selectedRef.current = selectedPanels;
+    blueprint.current = hologram;
     apiRef.current.refresh?.();
-  }, [selectedPanels]);
+  }, [selectedPanels, hologram]);
 
   useEffect(() => {
     lookRef.current = { finish, filmColor, paint };

@@ -95,7 +95,7 @@ export const TodayTab = ({ bookings, stages, packages, settings, onOpen }) => {
     const baysUsed = new Set(bookings.filter((b) => b.bay && ["waiting", "working", "ready"].includes(where(b.status))).map((b) => b.bay)).size;
     const arriving = open.filter((b) => b.booking_date === today && b.status === firstStage);
     const ready = bookings.filter((b) => stages.find((s) => s.is_final)?.name === b.status);
-    const quotes = open.filter((b) => bookingPackageIds(b).some((id) => byId[id]?.price_on_request) && !(b.total_price > 0));
+    const quotes = open.filter((b) => bookingPackageIds(b).some((id) => (byId[id]?.price_on_request || byId[id]?.full_body)) && !(b.total_price > 0));
     const weekEnd = iso(now + 7 * DAY);
     const upcoming = open
       .filter((b) => b.booking_date > today && b.booking_date <= weekEnd)

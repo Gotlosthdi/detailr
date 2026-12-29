@@ -13,7 +13,7 @@
 // browser for the day and shared between its tabs, so a booking made on the
 // customer page turns up in the studio's admin.
 
-import { packagePrice } from "./shopLogic";
+import { servicePrice } from "./shopLogic";
 
 const CONFIG_TABLES = ["packages", "addons", "vehicles", "panels", "stages", "shop_settings"];
 const clone = (v) => (v == null ? v : JSON.parse(JSON.stringify(v)));
@@ -270,7 +270,7 @@ export function createDemoClient(real, studio = null) {
     },
     create_booking: (a) => {
       const ids = [a.p_package_id, ...(a.p_extra_packages || [])];
-      const services = ids.map((id) => db.packages.find((p) => p.id === id)).reduce((sum, p) => sum + (packagePrice(p, a.p_vehicle_size, db.shop_settings[0]?.size_multipliers) || 0), 0);
+      const services = ids.map((id) => db.packages.find((p) => p.id === id)).reduce((sum, p) => sum + (servicePrice(p, a.p_vehicle_size, db.shop_settings[0]?.size_multipliers, (a.p_panels || []).length, db.panels.length) || 0), 0);
       const extras = (a.p_addons || []).reduce((sum, id) => sum + (Number(db.addons.find((x) => x.id === id)?.price) || 0), 0);
       const row = {
         id: nextId(db.bookings), created_at: new Date().toISOString(),

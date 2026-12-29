@@ -16,7 +16,7 @@ import { useStudioSkin } from "./useStudioSkin";
 import { formatMoney } from "./currency";
 import { Backdrop, Toaster, toast } from "./fx";
 import { applyTheme, applySkin, whatsappLink } from "./theme";
-import { packageFromPrice, packageName, packagePrice } from "./shopLogic";
+import { packageFromPrice, packageName, servicePrice } from "./shopLogic";
 import CutTemplate, { DEFAULT_TEMPLATE } from "./CutTemplate";
 import BookingFlow from "./BookingFlow";
 import { legalPage } from "./legal/legalPaths";
@@ -618,7 +618,7 @@ function PublicApp() {
       packageLabel: picked.length
         ? picked.map((p) => `${packageName(p)}${form.filmNote && p.panel_select ? ` (${form.filmNote})` : ""}`).join(" + ")
         : "—",
-      onRequest: picked.some((p) => packagePrice(p, form.vehicle.size, shop.settings?.size_multipliers) === null)
+      onRequest: picked.some((p) => servicePrice(p, form.vehicle.size, shop.settings?.size_multipliers, form.panels.length, shop.panels.length) === null)
         || form.addons.some((id) => !(Number(shop.addons.find((a) => a.id === id)?.price) > 0)),
     });
     // Let the button show its tick before the page changes

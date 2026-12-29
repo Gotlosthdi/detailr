@@ -1283,7 +1283,7 @@ const BookingEditor = ({ booking, stages, packages, panels = [], vehicles = [], 
           <Suspense fallback={<div className="bg-black border border-white/5 h-[420px] flex items-center justify-center text-[10px] font-mono text-gray-600 uppercase tracking-widest">Loading 3D model…</div>}>
             <Car3D
               bodyType={normalizeBodyType(bodyType)}
-              hologram={!packages.some((p) => p.full_body && bookingPackageIds(edit).includes(p.id))}
+              hologram={!allPanelsSelected}
               selectedPanels={meshBridge(panels, edit.panels || []).selectedMeshes}
               onToggle={(meshId) => setEdit((e) => ({ ...e, panels: meshBridge(panels, e.panels || []).toggleMesh(meshId) }))}
               availableIds={meshBridge(panels, edit.panels || []).availableIds}

@@ -9,7 +9,7 @@ import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { formatMoney } from "./currency";
 import { supabase } from "./supabase";
-import { packagePrice, packageName, warrantyText, sameLine, meshBridge, meshFor, panelLabel, sizeClasses, BODY_TYPES, normalizeBodyType } from "./shopLogic";
+import { packagePrice, servicePrice, packageName, warrantyText, sameLine, meshBridge, meshFor, panelLabel, sizeClasses, BODY_TYPES, normalizeBodyType } from "./shopLogic";
 import { finishFor, carFinish, FINISH_LABEL, FILM_COLOURS, PAINTS, defaultFilmColour } from "./finish";
 import FinishFX from "./FinishFX";
 import { Bone, ProgressButton, SearchExpand, SwitchMark } from "./interactions";
@@ -234,7 +234,7 @@ export default function BookingFlow({ shop, onSubmit, initialPanels = [], initia
         ? [...f.packageIds.filter((id) => !sameLine(packages.find((x) => x.id === id), p)), p.id]
         : f.packageIds.filter((id) => id !== p.id);
       const has = (key) => ids.some((id) => packages.find((x) => x.id === id)?.[key]);
-      return { ...f, packageIds: ids, panels: has("full_body") ? panels.map((x) => x.id) : has("panel_select") ? f.panels : [] };
+      return { ...f, packageIds: ids, panels: adding && p.full_body ? panels.map((x) => x.id) : has("panel_select") ? f.panels : [] };
     });
     if (adding && finishFor(p) === "colour") setFilmColour(defaultFilmColour(p));
     setErrors({});
@@ -290,19 +290,19 @@ export default function BookingFlow({ shop, onSubmit, initialPanels = [], initia
 
   const pricing = useMemo(() => {
     const add = form.addons.reduce((acc, id) => acc + (Number(addons.find((a) => a.id === id)?.price) || 0), 0);
-    const lines = cart.map((p) => ({ pkg: p, price: packagePrice(p, form.vehicle.size, sizeMultipliers) }));
+    const lines = cart.map((p) => ({ pkg: p, price: servicePrice(p, form.vehicle.size, sizeMultipliers, form.panels.length, panels.length) }));
     const services = lines.reduce((acc, l) => acc + (l.price || 0), 0);
     const quoted = lines.filter((l) => l.price === null).length
       + form.addons.filter((id) => !(Number(addons.find((a) => a.id === id)?.price) > 0)).length;
     return { lines, services, addons: add, quoted, onRequest: quoted > 0, total: services + add };
-  }, [cart, form.vehicle.size, form.addons, addons, sizeMultipliers]);
+  }, [cart, form.vehicle.size, form.addons, form.panels.length, panels.length, addons, sizeMultipliers]);
   const card = (p) => (
     <ServiceCard key={p.id} p={p} sel={form.packageIds.includes(p.id)} price={packagePrice(p, form.vehicle.size, sizeMultipliers)} fmt={fmt} onPick={() => pickPackage(p)} />
   );
   const pickedIn = (cat) => cart.filter((p) => (p.category || "Packages") === cat).length;
 
   const usesPanels = cart.some((p) => p.panel_select) && panels.length > 0;
-  const wholeCar = usesPanels && cart.some((p) => p.full_body); // nothing to choose, just the look
+  const fullBody = usesPanels && cart.some((p) => p.full_body); // priced for the whole car
   const bridge = meshBridge(panels, form.panels);
   const meshLabels = useMemo(() => {
     const m = {};
@@ -358,7 +358,7 @@ export default function BookingFlow({ shop, onSubmit, initialPanels = [], initia
       ? pricing.total > 0 ? `${fmt(pricing.total)} + quote` : "Quote on WhatsApp"
       : fmt(pricing.total);
 
-  const rail = ["Car", "Service", wholeCar ? "Film" : usesPanels ? "Panels" : "Extras", "Confirm"];
+  const rail = ["Car", "Service", usesPanels ? "Panels" : "Extras", "Confirm"];
   const carLabel = [form.vehicle.year, form.vehicle.make, form.vehicle.model].filter(Boolean).join(" ");
   const dateLabel = form.date ? new Date(form.date + "T00:00:00").toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" }) : "";
 
@@ -547,17 +547,17 @@ export default function BookingFlow({ shop, onSubmit, initialPanels = [], initia
           <section aria-labelledby="s3" className={`grid grid-cols-1 gap-10 [&>*]:min-w-0 ${usesPanels ? "lg:grid-cols-[1.25fr,1fr]" : ""}`}>
             {usesPanels && (
               <div>
-                <h2 id="s3" className="display text-white text-[clamp(2rem,6vw,3rem)]">{wholeCar ? "See it on the car" : "Where do you want film?"}</h2>
-                <p className="mt-2 text-[16px] text-[color:var(--ink-2)]">{wholeCar ? "This film covers the whole car. Drag to turn it, and set your paint colour." : "Drag to turn the car and tap a panel, or use the list."}</p>
+                <h2 id="s3" className="display text-white text-[clamp(2rem,6vw,3rem)]">Where do you want film?</h2>
+                <p className="mt-2 text-[16px] text-[color:var(--ink-2)]">Drag to turn the car and tap a panel, or use the list.{fullBody ? " The price is for the whole car. Fewer panels are quoted on WhatsApp." : ""}</p>
                 <div className="mt-6">
                   <Suspense fallback={<div role="status" aria-label="Loading 3D car"><Bone className="h-[300px] sm:h-[420px] !rounded-[var(--radius-lg)]" /></div>}>
                     <Car3D
                       bodyType={form.vehicle.body_type}
                       selectedPanels={bridge.selectedMeshes}
-                      onToggle={(meshId) => { if (!wholeCar) setForm((f) => ({ ...f, panels: meshBridge(panels, f.panels).toggleMesh(meshId) })); }}
+                      onToggle={(meshId) => setForm((f) => ({ ...f, panels: meshBridge(panels, f.panels).toggleMesh(meshId) }))}
                       availableIds={bridge.availableIds}
                       labels={meshLabels}
-                      hologram={!wholeCar}
+                      hologram={!allPanels}
                       finish={carFinish(finish)}
                       filmColor={filmColour.hex}
                       paint={paint.hex}
@@ -568,7 +568,7 @@ export default function BookingFlow({ shop, onSubmit, initialPanels = [], initia
                   <ColourPicker label="Your paint" options={PAINTS} value={paint} onChange={setPaint} small />
                   {finish === "colour" && <ColourPicker label="Film colour" options={FILM_COLOURS} value={filmColour} onChange={setFilmColour} small />}
                 </div>
-                {!wholeCar && <><div className="mt-5 flex items-baseline justify-between gap-3">
+                <div className="mt-5 flex items-baseline justify-between gap-3">
                   <p className="text-[15px] text-white"><span className="tnum">{form.panels.length}</span> of <span className="tnum">{panels.length}</span> panels</p>
                   <button type="button" className="text-[15px] text-[color:var(--accent-text)] min-h-[44px] px-1" onClick={() => setForm((f) => ({ ...f, panels: allPanels ? [] : panels.map((p) => p.id) }))}>
                     {allPanels ? "Clear all" : "Select all"}
@@ -578,7 +578,7 @@ export default function BookingFlow({ shop, onSubmit, initialPanels = [], initia
                   {panels.map((p) => (
                     <button key={p.id} type="button" className="chip" aria-pressed={form.panels.includes(p.id)} onClick={() => togglePanel(p.id)}>{panelLabel(p)}</button>
                   ))}
-                </div></>}
+                </div>
               </div>
             )}
 
@@ -658,7 +658,7 @@ export default function BookingFlow({ shop, onSubmit, initialPanels = [], initia
               {[
                 ["Car", `${carLabel}${form.vehicle.reg ? ` · ${form.vehicle.reg}` : ""}`, 1],
                 [cart.length > 1 ? "Services" : "Service", cart.map((p) => `${packageName(p)}${finishFor(p) === "colour" ? ` · ${filmColour.name}` : ""}`).join(", "), 2],
-                usesPanels ? ["Panels", wholeCar ? "Whole car" : form.panels.length ? form.panels.map((id) => panelLabel(panels.find((p) => p.id === id) || { id })).join(", ") : "None chosen yet", 3] : null,
+                usesPanels ? ["Panels", allPanels ? "Whole car" : form.panels.length ? form.panels.map((id) => panelLabel(panels.find((p) => p.id === id) || { id })).join(", ") : "None chosen yet", 3] : null,
                 ["Extras", form.addons.length ? form.addons.map((id) => addons.find((a) => a.id === id)?.name).filter(Boolean).join(", ") : "None", 3],
                 form.date ? ["Day", dateLabel, null] : null,
               ].filter(Boolean).map(([k, v, editStep]) => (
