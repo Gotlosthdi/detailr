@@ -47,6 +47,7 @@ const GOOGLE_FONTS = {
   "Raleway": "Raleway:wght@300..800",
   "Exo 2": "Exo 2:wght@300..800",
   "Orbitron": "Orbitron:wght@400..900",
+  "Mona Sans": "Mona Sans:wdth,wght@75..125,200..900",
 };
 export const KNOWN_FONTS = Object.keys(GOOGLE_FONTS);
 
@@ -125,8 +126,8 @@ export function applyTheme(settings, { suffix = "Book & Track" } = {}) {
   root.setProperty("--price-rgb", hexToRgb(t.price, "255 255 255"));
   root.setProperty("--font-body", `"${t.font}", system-ui, -apple-system, sans-serif`);
   root.setProperty("--font-display", `"${t.display_font || t.font}", system-ui, sans-serif`);
-  // The wide "motorsport" cut only exists in Archivo
-  root.setProperty("--display-wdth", (t.display_font || t.font) === "Archivo" ? "112" : "100");
+  // Only these two have a wide cut
+  root.setProperty("--display-wdth", { Archivo: "112", "Mona Sans": "125" }[t.display_font || t.font] || "100");
 
   loadFonts([t.font, t.display_font || t.font]);
   setMoneyLocale(settings?.locale);

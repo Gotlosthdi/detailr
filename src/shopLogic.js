@@ -141,7 +141,10 @@ export function bookingPackageIds(b) {
 }
 
 // "Nippon N-Shield Gloss · Full Body"
-export const packageName = (p) => (p ? `${p.brand ? `${p.brand} ` : ""}${p.name}`.trim() : "");
+// A service can carry its own `label` when brand + name doesn't read well.
+export const packageName = (p) => (p ? p.label || `${p.brand ? `${p.brand} ` : ""}${p.name}`.trim() : "");
+// "5 years" -> "5 year warranty"
+export const warrantyText = (p) => (p?.warranty ? `${String(p.warranty).replace(/years\b/i, "year")} warranty` : "");
 
 // One line naming every service on a booking.
 export function bookingServicesLabel(b, packages = []) {

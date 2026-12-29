@@ -1,9 +1,19 @@
 // demoClient.js
-// A stand-in for the Supabase client, used only on /admin?demo.
+// A stand-in for the Supabase client, used on /admin?demo and by the demo
+// studios in src/demos.
+//
+// /admin?demo:
 // The studio's real public setup (services, add-ons, panels, stages,
 // settings) is read once from the database; bookings and payments are a
 // handful of sample jobs. Every change stays in this browser tab, and a
 // reload starts the demo fresh. Nothing is ever written to the database.
+//
+// Demo studios (/<slug>): services, settings and sample jobs all come from
+// src/demos, and the database is never contacted. Changes are kept in this
+// browser for the day and shared between its tabs, so a booking made on the
+// customer page turns up in the studio's admin.
+
+import { packagePrice } from "./shopLogic";
 
 const CONFIG_TABLES = ["packages", "addons", "vehicles", "panels", "stages", "shop_settings"];
 const clone = (v) => (v == null ? v : JSON.parse(JSON.stringify(v)));
@@ -14,10 +24,11 @@ export const isDemoAdmin = () =>
   new URLSearchParams(window.location.search).has("demo");
 
 // Dates relative to today, so the demo never looks stale.
+const localISO = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const day = (offset) => {
   const d = new Date();
   d.setDate(d.getDate() + offset);
-  return d.toISOString().slice(0, 10);
+  return localISO(d);
 };
 const at = (offset, hh = 9, mm = 10) => {
   const d = new Date();
@@ -75,15 +86,66 @@ function sampleJobs(stages, packages) {
     { id: 4, booking_id: 1044, amount: 7490, kind: "payment", method: "card", paid_at: at(0, 12, 0) },
     { id: 5, booking_id: 1045, amount: 3000, kind: "deposit", method: "link", paid_at: at(-2, 18, 45) },
   ];
-  bookings.forEach((b) => Object.assign(b, { credits: b.credits || {}, amount_paid: 0, completed_at: b.completed_at || null, technician: null }));
   return { bookings, payments };
 }
 
-export function createDemoClient(real) {
+const storeKey = (slug) => `detailr:demo:${slug}`;
+export function resetDemoStudio(slug) {
+  try { localStorage.removeItem(storeKey(slug)); } catch { /* nothing was kept */ }
+  window.location.reload();
+}
+
+const cleanPlate = (s) => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+const last4 = (s) => String(s || "").replace(/\D/g, "").slice(-4);
+
+// A photo small enough to keep in the browser.
+async function shrinkPhoto(file) {
+  const img = await createImageBitmap(file);
+  const scale = Math.min(1, 1000 / Math.max(img.width, img.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(img.width * scale);
+  canvas.height = Math.round(img.height * scale);
+  canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL("image/jpeg", 0.72);
+}
+
+export function createDemoClient(real, studio = null) {
   const db = {};
   const listeners = new Set();
 
+  // Demo studios keep their state in the browser until the day changes.
+  function readSaved() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(storeKey(studio.slug)));
+      return saved?.day === day(0) ? saved.db : null;
+    } catch { return null; }
+  }
+  function save() {
+    if (!studio) return true;
+    try { localStorage.setItem(storeKey(studio.slug), JSON.stringify({ day: day(0), db })); return true; }
+    catch { return false; }
+  }
+  if (studio) {
+    window.addEventListener("storage", (e) => {
+      if (e.key !== storeKey(studio.slug)) return;
+      if (!e.newValue) { window.location.reload(); return; }
+      const next = readSaved();
+      if (!next) return;
+      const changed = Object.keys(next).filter((t) => JSON.stringify(next[t]) !== JSON.stringify(db[t]));
+      changed.forEach((t) => { db[t] = next[t]; });
+      changed.forEach(notify);
+    });
+  }
+
   const ready = (async () => {
+    if (studio) {
+      const saved = readSaved();
+      const { config, sampleData } = await studio.load();
+      Object.assign(db, saved || clone({ ...config, ...sampleData({ day, at }) }));
+      if (!saved) fillBookings();
+      syncPaid();
+      return;
+    }
     const results = await Promise.all(CONFIG_TABLES.map((t) => real.from(t).select("*")));
     CONFIG_TABLES.forEach((t, i) => { db[t] = results[i].data || []; });
     const { bookings, payments } = sampleJobs(
@@ -92,8 +154,13 @@ export function createDemoClient(real) {
     );
     db.bookings = bookings;
     db.payments = payments;
+    fillBookings();
     syncPaid();
   })();
+
+  function fillBookings() {
+    db.bookings.forEach((b) => Object.assign(b, { credits: b.credits || {}, amount_paid: 0, completed_at: b.completed_at || null, technician: null }));
+  }
 
   function syncPaid() {
     (db.bookings || []).forEach((b) => {
@@ -141,6 +208,7 @@ export function createDemoClient(real) {
       }
     }
     if (q.table === "payments" || q.table === "bookings") syncPaid();
+    save();
     notify(q.table);
     return touched;
   }
@@ -192,9 +260,59 @@ export function createDemoClient(real) {
     then(resolve, reject) { return run(this).then(resolve, reject); }
   }
 
+  // The database functions the customer pages call, for demo studios.
+  const RPC = {
+    is_staff: () => true,
+    full_dates: () => {
+      const count = {};
+      db.bookings.forEach((b) => { count[b.booking_date] = (count[b.booking_date] || 0) + 1; });
+      return Object.keys(count).filter((d) => d >= day(0) && count[d] >= (db.shop_settings[0]?.bay_limit || 6));
+    },
+    create_booking: (a) => {
+      const ids = [a.p_package_id, ...(a.p_extra_packages || [])];
+      const services = ids.map((id) => db.packages.find((p) => p.id === id)).reduce((sum, p) => sum + (packagePrice(p, a.p_vehicle_size, db.shop_settings[0]?.size_multipliers) || 0), 0);
+      const extras = (a.p_addons || []).reduce((sum, id) => sum + (Number(db.addons.find((x) => x.id === id)?.price) || 0), 0);
+      const row = {
+        id: nextId(db.bookings), created_at: new Date().toISOString(),
+        customer_name: a.p_customer_name, customer_phone: a.p_customer_phone,
+        vehicle_make: a.p_vehicle_make, vehicle_model: a.p_vehicle_model, vehicle_year: a.p_vehicle_year, vehicle_reg: a.p_vehicle_reg, vehicle_size: a.p_vehicle_size,
+        package_id: ids[0], extra_packages: ids.slice(1), panels: a.p_panels || [], addons: a.p_addons || [],
+        booking_date: a.p_booking_date, status: [...db.stages].sort((x, y) => x.sort_order - y.sort_order)[0]?.name,
+        total_price: services + extras, bay: null, check_in: null, credits: {}, amount_paid: 0, completed_at: null, technician: null,
+      };
+      db.bookings.push(row);
+      save();
+      notify("bookings");
+      return row;
+    },
+    track_booking: ({ p_plate, p_phone_last4 }) => {
+      const b = [...db.bookings].reverse().find((x) => cleanPlate(x.vehicle_reg) === cleanPlate(p_plate) && last4(x.customer_phone) === p_phone_last4);
+      if (!b) return null;
+      return { ...b, first_name: b.customer_name.split(" ")[0], photos: rowsOf("booking_photos").filter((p) => p.booking_id === b.id) };
+    },
+  };
+
+  const storage = studio
+    ? {
+      upload: async (path, file) => {
+        if (!file.type.startsWith("image/")) return { data: null, error: { message: "The demo keeps photos only. Try a photo." } };
+        try { rowsOf("files").push({ id: path, url: await shrinkPhoto(file) }); }
+        catch { return { data: null, error: { message: "This browser can't open that photo. Try a JPG." } }; }
+        if (save()) return { data: { path }, error: null };
+        db.files.pop();
+        return { data: null, error: { message: "The demo is out of room for photos. Reset it to start again." } };
+      },
+      remove: async (paths) => { db.files = rowsOf("files").filter((f) => !paths.includes(f.id)); save(); return { data: [], error: null }; },
+      getPublicUrl: (path) => ({ data: { publicUrl: rowsOf("files").find((f) => f.id === path)?.url || "" } }),
+    }
+    : null;
+
   return {
     from: (table) => new Query(table),
-    rpc: (fn, args) => (fn === "is_staff" ? Promise.resolve({ data: true, error: null }) : real.rpc(fn, args)),
+    rpc: async (fn, args) => {
+      if (studio) { await ready; return { data: clone(RPC[fn]?.(args) ?? null), error: null }; }
+      return fn === "is_staff" ? { data: true, error: null } : real.rpc(fn, args);
+    },
     channel() {
       const ch = { subs: [] };
       ch.on = (_evt, filter, cb) => { const l = { table: filter?.table, cb }; ch.subs.push(l); listeners.add(l); return ch; };
@@ -203,7 +321,7 @@ export function createDemoClient(real) {
     },
     removeChannel(ch) { ch?.subs?.forEach((l) => listeners.delete(l)); return Promise.resolve("ok"); },
     storage: {
-      from: (bucket) => ({
+      from: (bucket) => storage || ({
         upload: async () => ({ data: null, error: { message: "Photos aren't uploaded in the demo." } }),
         remove: async () => ({ data: [], error: null }),
         getPublicUrl: (path) => real.storage.from(bucket).getPublicUrl(path),

@@ -9,9 +9,10 @@ import { Camera, Check, Play, Search } from "lucide-react";
 import { supabase } from "./supabase";
 import { Lightbox } from "./fx";
 import { Bone } from "./interactions";
+import { DEMO_STUDIO } from "./demos";
 import { finishedStageNames, isVideo, bookingPackageIds, bookingServicesLabel } from "./shopLogic";
 
-const POLL_MS = 20000;
+const POLL_MS = DEMO_STUDIO ? 1500 : 20000; // a demo studio's bookings live in the browser
 const MIN_SKELETON_MS = 350; // long enough to read as loading, not as a flicker
 
 const lookUp = async (q) => {
@@ -112,7 +113,7 @@ export default function TrackingView({ packages, stages, addons = [], settings, 
         <div>
           <label htmlFor="t-plate" className="field-label">Registration number</label>
           <input id="t-plate" className="field font-mono tracking-wider uppercase" autoCapitalize="characters" autoComplete="off" maxLength={20}
-            placeholder="A 12345" value={plate} onChange={(e) => { setPlate(e.target.value); setProblem(null); }} />
+            placeholder={settings?.plate_example || "A 12345"} value={plate} onChange={(e) => { setPlate(e.target.value); setProblem(null); }} />
         </div>
         <div>
           <label htmlFor="t-phone" className="field-label">Mobile number</label>

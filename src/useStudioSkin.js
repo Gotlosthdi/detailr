@@ -6,10 +6,12 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "./supabase";
+import { DEMO_STUDIO } from "./demos";
 
 const KEY = "detailr:studio";
 
 function currentSlug() {
+  if (DEMO_STUDIO) return ""; // has its own settings
   const q = new URLSearchParams(window.location.search).get("studio");
   if (q !== null) {
     const slug = q.trim().toLowerCase();

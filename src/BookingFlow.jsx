@@ -9,7 +9,7 @@ import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { formatMoney } from "./currency";
 import { supabase } from "./supabase";
-import { packagePrice, packageName, sameLine, meshBridge, meshFor, panelLabel, sizeClasses, BODY_TYPES, normalizeBodyType } from "./shopLogic";
+import { packagePrice, packageName, warrantyText, sameLine, meshBridge, meshFor, panelLabel, sizeClasses, BODY_TYPES, normalizeBodyType } from "./shopLogic";
 import { finishFor, carFinish, FINISH_LABEL, FILM_COLOURS, PAINTS, defaultFilmColour } from "./finish";
 import FinishFX from "./FinishFX";
 import { Bone, ProgressButton, SearchExpand, SwitchMark } from "./interactions";
@@ -144,7 +144,7 @@ const ServiceCard = ({ p, sel, price, fmt, onPick }) => {
         </ul>
       )}
       <div className="mt-auto pt-1">
-        <SpecLine items={[f && FINISH_LABEL[f], p.material, p.microns && `${p.microns} µm`, p.duration, p.warranty && `${p.warranty} warranty`]} />
+        <SpecLine items={[f && FINISH_LABEL[f], p.material, p.microns && `${p.microns} µm`, p.duration, warrantyText(p)]} />
       </div>
     </button>
   );
@@ -155,7 +155,7 @@ const serviceText = (p) => [p.category, p.brand, p.name, p.description, p.materi
 
 // ═══════════════════════════════════════════════════════════
 
-export default function BookingFlow({ shop, onSubmit, initialPanels = [] }) {
+export default function BookingFlow({ shop, onSubmit, initialPanels = [], initialPackages = [] }) {
   const { packages, addons, vehicles, panels, settings } = shop;
   const fmt = (n) => formatMoney(n, settings?.currency);
   const sizeMultipliers = useMemo(() => settings?.size_multipliers || { Sedan: 1 }, [settings]);
@@ -182,8 +182,10 @@ export default function BookingFlow({ shop, onSubmit, initialPanels = [] }) {
   const [form, setForm] = useState(() => ({
     customer: { name: "", phone: "" },
     vehicle: { make: "", model: "", year: "", reg: "", size: sizes[0] || "Sedan", body_type: "sedan" },
-    packageIds: [],
-    panels: initialPanels.filter((id) => panels.some((p) => p.id === id)),
+    packageIds: initialPackages.filter((id) => packages.some((p) => p.id === id)),
+    panels: packages.some((p) => p.full_body && initialPackages.includes(p.id))
+      ? panels.map((p) => p.id)
+      : initialPanels.filter((id) => panels.some((p) => p.id === id)),
     addons: [],
     date: "",
   }));
@@ -231,8 +233,8 @@ export default function BookingFlow({ shop, onSubmit, initialPanels = [] }) {
       const ids = adding
         ? [...f.packageIds.filter((id) => !sameLine(packages.find((x) => x.id === id), p)), p.id]
         : f.packageIds.filter((id) => id !== p.id);
-      const keepPanels = ids.some((id) => packages.find((x) => x.id === id)?.panel_select);
-      return { ...f, packageIds: ids, panels: keepPanels ? f.panels : [] };
+      const has = (key) => ids.some((id) => packages.find((x) => x.id === id)?.[key]);
+      return { ...f, packageIds: ids, panels: has("full_body") ? panels.map((x) => x.id) : has("panel_select") ? f.panels : [] };
     });
     if (adding && finishFor(p) === "colour") setFilmColour(defaultFilmColour(p));
     setErrors({});
@@ -300,6 +302,7 @@ export default function BookingFlow({ shop, onSubmit, initialPanels = [] }) {
   const pickedIn = (cat) => cart.filter((p) => (p.category || "Packages") === cat).length;
 
   const usesPanels = cart.some((p) => p.panel_select) && panels.length > 0;
+  const wholeCar = usesPanels && cart.some((p) => p.full_body); // nothing to choose, just the look
   const bridge = meshBridge(panels, form.panels);
   const meshLabels = useMemo(() => {
     const m = {};
@@ -313,7 +316,8 @@ export default function BookingFlow({ shop, onSubmit, initialPanels = [] }) {
   const isFull = !!form.date && fullDates.includes(form.date);
   const dayStrip = useVelocityTilt();
   const today = todayISO();
-  const days = useMemo(() => Array.from({ length: 21 }, (_, i) => addDays(today, i + 1)), [today]);
+  const isClosed = (d) => (settings?.closed_days || []).includes(new Date(d + "T00:00:00").getDay());
+  const days = Array.from({ length: 21 }, (_, i) => addDays(today, i + 1)).filter((d) => !isClosed(d));
 
   // ── Validation per step ──
   const validate = (n) => {
@@ -326,6 +330,7 @@ export default function BookingFlow({ shop, onSubmit, initialPanels = [] }) {
     if (n === 2 && !form.packageIds.length) e.pkg = "Choose at least one service to continue.";
     if (n === 4) {
       if (!form.date) e.date = "Choose a day.";
+      else if (isClosed(form.date)) e.date = "The studio is closed that day. Pick another.";
       else if (isFull) e.date = "That day is fully booked. Pick another.";
       if (!form.customer.name.trim()) e.name = "Enter your name.";
       if (form.customer.phone.replace(/\D/g, "").length < 7) e.phone = "Enter a mobile number we can reach on WhatsApp.";
@@ -353,7 +358,7 @@ export default function BookingFlow({ shop, onSubmit, initialPanels = [] }) {
       ? pricing.total > 0 ? `${fmt(pricing.total)} + quote` : "Quote on WhatsApp"
       : fmt(pricing.total);
 
-  const rail = ["Car", "Service", usesPanels ? "Panels" : "Extras", "Confirm"];
+  const rail = ["Car", "Service", wholeCar ? "Film" : usesPanels ? "Panels" : "Extras", "Confirm"];
   const carLabel = [form.vehicle.year, form.vehicle.make, form.vehicle.model].filter(Boolean).join(" ");
   const dateLabel = form.date ? new Date(form.date + "T00:00:00").toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" }) : "";
 
@@ -397,7 +402,7 @@ export default function BookingFlow({ shop, onSubmit, initialPanels = [] }) {
                 <input id="year" className="field tnum" inputMode="numeric" maxLength={4} placeholder="2024" value={form.vehicle.year} onChange={(e) => setVehicle({ year: e.target.value.replace(/\D/g, "").slice(0, 4) })} />
               </Field>
               <Field id="reg" label="Registration number" error={errors.reg}>
-                <input id="reg" className="field font-mono tracking-wider uppercase" autoCapitalize="characters" placeholder="A 12345" value={form.vehicle.reg} onChange={(e) => setVehicle({ reg: e.target.value.toUpperCase() })} aria-invalid={!!errors.reg} />
+                <input id="reg" className="field font-mono tracking-wider uppercase" autoCapitalize="characters" placeholder={settings?.plate_example || "A 12345"} value={form.vehicle.reg} onChange={(e) => setVehicle({ reg: e.target.value.toUpperCase() })} aria-invalid={!!errors.reg} />
               </Field>
             </div>
 
@@ -542,16 +547,17 @@ export default function BookingFlow({ shop, onSubmit, initialPanels = [] }) {
           <section aria-labelledby="s3" className={`grid grid-cols-1 gap-10 [&>*]:min-w-0 ${usesPanels ? "lg:grid-cols-[1.25fr,1fr]" : ""}`}>
             {usesPanels && (
               <div>
-                <h2 id="s3" className="display text-white text-[clamp(2rem,6vw,3rem)]">Where do you want film?</h2>
-                <p className="mt-2 text-[16px] text-[color:var(--ink-2)]">Drag to turn the car and tap a panel, or use the list.</p>
+                <h2 id="s3" className="display text-white text-[clamp(2rem,6vw,3rem)]">{wholeCar ? "See it on the car" : "Where do you want film?"}</h2>
+                <p className="mt-2 text-[16px] text-[color:var(--ink-2)]">{wholeCar ? "This film covers the whole car. Drag to turn it, and set your paint colour." : "Drag to turn the car and tap a panel, or use the list."}</p>
                 <div className="mt-6">
                   <Suspense fallback={<div role="status" aria-label="Loading 3D car"><Bone className="h-[300px] sm:h-[420px] !rounded-[var(--radius-lg)]" /></div>}>
                     <Car3D
                       bodyType={form.vehicle.body_type}
                       selectedPanels={bridge.selectedMeshes}
-                      onToggle={(meshId) => setForm((f) => ({ ...f, panels: meshBridge(panels, f.panels).toggleMesh(meshId) }))}
+                      onToggle={(meshId) => { if (!wholeCar) setForm((f) => ({ ...f, panels: meshBridge(panels, f.panels).toggleMesh(meshId) })); }}
                       availableIds={bridge.availableIds}
                       labels={meshLabels}
+                      hologram={!wholeCar}
                       finish={carFinish(finish)}
                       filmColor={filmColour.hex}
                       paint={paint.hex}
@@ -562,7 +568,7 @@ export default function BookingFlow({ shop, onSubmit, initialPanels = [] }) {
                   <ColourPicker label="Your paint" options={PAINTS} value={paint} onChange={setPaint} small />
                   {finish === "colour" && <ColourPicker label="Film colour" options={FILM_COLOURS} value={filmColour} onChange={setFilmColour} small />}
                 </div>
-                <div className="mt-5 flex items-baseline justify-between gap-3">
+                {!wholeCar && <><div className="mt-5 flex items-baseline justify-between gap-3">
                   <p className="text-[15px] text-white"><span className="tnum">{form.panels.length}</span> of <span className="tnum">{panels.length}</span> panels</p>
                   <button type="button" className="text-[15px] text-[color:var(--accent-text)] min-h-[44px] px-1" onClick={() => setForm((f) => ({ ...f, panels: allPanels ? [] : panels.map((p) => p.id) }))}>
                     {allPanels ? "Clear all" : "Select all"}
@@ -572,7 +578,7 @@ export default function BookingFlow({ shop, onSubmit, initialPanels = [] }) {
                   {panels.map((p) => (
                     <button key={p.id} type="button" className="chip" aria-pressed={form.panels.includes(p.id)} onClick={() => togglePanel(p.id)}>{panelLabel(p)}</button>
                   ))}
-                </div>
+                </div></>}
               </div>
             )}
 
@@ -652,7 +658,7 @@ export default function BookingFlow({ shop, onSubmit, initialPanels = [] }) {
               {[
                 ["Car", `${carLabel}${form.vehicle.reg ? ` · ${form.vehicle.reg}` : ""}`, 1],
                 [cart.length > 1 ? "Services" : "Service", cart.map((p) => `${packageName(p)}${finishFor(p) === "colour" ? ` · ${filmColour.name}` : ""}`).join(", "), 2],
-                usesPanels ? ["Panels", form.panels.length ? form.panels.map((id) => panelLabel(panels.find((p) => p.id === id) || { id })).join(", ") : "None chosen yet", 3] : null,
+                usesPanels ? ["Panels", wholeCar ? "Whole car" : form.panels.length ? form.panels.map((id) => panelLabel(panels.find((p) => p.id === id) || { id })).join(", ") : "None chosen yet", 3] : null,
                 ["Extras", form.addons.length ? form.addons.map((id) => addons.find((a) => a.id === id)?.name).filter(Boolean).join(", ") : "None", 3],
                 form.date ? ["Day", dateLabel, null] : null,
               ].filter(Boolean).map(([k, v, editStep]) => (

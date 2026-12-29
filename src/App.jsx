@@ -10,6 +10,7 @@ import { ArrowRight, MessageCircle, MapPin, Printer, Phone, Mail } from "lucide-
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { supabase, DEMO_ADMIN } from "./supabase";
+import { DEMO_STUDIO, DEMO_STUDIO_ADMIN } from "./demos";
 import { useShopData } from "./useShopData";
 import { useStudioSkin } from "./useStudioSkin";
 import { formatMoney } from "./currency";
@@ -25,6 +26,7 @@ import SocialLinks from "./SocialLinks";
 import { OriginMenu, SkeletonHandoff, Bone } from "./interactions";
 
 const AdminPanel = lazy(() => import("./AdminPanel"));
+const StudioHome = lazy(() => import("./StudioHome"));
 gsap.registerPlugin(useGSAP);
 
 // ═══════════════════════════════════════════════════════════
@@ -59,6 +61,7 @@ const TopBar = ({ settings, view, onNavigate }) => (
     {settings?.demo_notice && (
       <div className="border-b border-[color:var(--line-soft)] bg-black/30 text-center text-[13px] text-[color:var(--ink-3)] px-4 py-2">
         {settings.demo_notice}
+        {DEMO_STUDIO && <> <a href={`/${DEMO_STUDIO}/admin`} className="underline text-[color:var(--ink)] hover:text-white">Open the studio side</a></>}
       </div>
     )}
     <div className="max-w-6xl mx-auto px-5 sm:px-8 h-[68px] flex items-center justify-between gap-4">
@@ -444,7 +447,7 @@ const AdminLogin = ({ onCancel }) => {
   );
 };
 
-const isAdminPath = () => /^\/admin\/?$/.test(window.location.pathname);
+const isAdminPath = () => DEMO_STUDIO_ADMIN || /^\/admin\/?$/.test(window.location.pathname);
 
 export default function App() {
   const legal = legalPage();
@@ -465,7 +468,7 @@ function DemoAdminApp() {
       <Toaster />
       <div className="relative z-10">
         <Suspense fallback={<LoadingScreen label="Opening admin" />}>
-          <AdminPanel shop={shop} demo onLock={() => window.location.assign("/")} />
+          <AdminPanel shop={shop} demo onLock={() => window.location.assign(DEMO_STUDIO ? `/${DEMO_STUDIO}` : "/")} />
         </Suspense>
       </div>
     </div>
@@ -566,6 +569,7 @@ function PublicApp() {
 
   const [view, setView] = useState("home"); // home | book | track | done
   const [startPanels, setStartPanels] = useState([]);
+  const [startPackages, setStartPackages] = useState([]);
   const [confirmation, setConfirmation] = useState(null);
   const [trackFirst, setTrackFirst] = useState(null); // { plate, phone, last4 } straight after booking
 
@@ -600,7 +604,7 @@ function PublicApp() {
     }
 
     // Tell the studio on WhatsApp (server side; quietly does nothing until set up).
-    if (data?.id) {
+    if (data?.id && !DEMO_STUDIO) {
       fetch("/api/booking-alert", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -636,7 +640,19 @@ function PublicApp() {
       <SkeletonHandoff ready={ready} skeleton={<HomeSkeleton notice={!!skin.slug} />}>
       <TopBar settings={settings} view={view} onNavigate={navigate} />
 
-      {view === "home" && (
+      {view === "home" && settings?.home && (
+        <Suspense fallback={<div className="min-h-screen" />}>
+          <StudioHome
+            settings={settings}
+            packages={shop.packages}
+            stages={shop.stages}
+            chat={whatsappLink(settings.whatsapp, `Hi ${settings.shop_name}, I'd like to ask about protecting my car.`)}
+            onBook={(ids) => { setStartPackages(ids || []); navigate("book"); }}
+            onTrack={(lookup) => navigate("track", lookup || null)}
+          />
+        </Suspense>
+      )}
+      {view === "home" && !settings?.home && (
         <WelcomeScreen
           settings={settings}
           packages={shop.packages}
@@ -648,7 +664,7 @@ function PublicApp() {
       )}
       {view === "book" && (
         <div className="relative z-10">
-          <BookingFlow shop={shopView} onSubmit={submitBooking} initialPanels={startPanels} />
+          <BookingFlow shop={shopView} onSubmit={submitBooking} initialPanels={startPanels} initialPackages={startPackages} />
         </div>
       )}
       {view === "track" && (

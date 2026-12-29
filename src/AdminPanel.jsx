@@ -23,6 +23,8 @@ import { formatMoney, CURRENCIES } from "./currency";
 import { toast, Lightbox } from "./fx";
 import { NEUTRAL_THEME } from "./theme";
 import { finishedStageNames, bookingPackageIds, bookingServicesLabel, packageFromPrice, panelLabel, meshBridge, isVideo, sizeClasses, BODY_TYPES, MESH_IDS, MESH_LABELS, normalizeBodyType } from "./shopLogic";
+import { DEMO_STUDIO } from "./demos";
+import { resetDemoStudio } from "./demoClient";
 import StudiosTab from "./StudiosTab";
 import { HoldButton } from "./interactions";
 const Car3D = lazy(() => import("./Car3D"));
@@ -1281,6 +1283,7 @@ const BookingEditor = ({ booking, stages, packages, panels = [], vehicles = [], 
           <Suspense fallback={<div className="bg-black border border-white/5 h-[420px] flex items-center justify-center text-[10px] font-mono text-gray-600 uppercase tracking-widest">Loading 3D model…</div>}>
             <Car3D
               bodyType={normalizeBodyType(bodyType)}
+              hologram={!packages.some((p) => p.full_body && bookingPackageIds(edit).includes(p.id))}
               selectedPanels={meshBridge(panels, edit.panels || []).selectedMeshes}
               onToggle={(meshId) => setEdit((e) => ({ ...e, panels: meshBridge(panels, e.panels || []).toggleMesh(meshId) }))}
               availableIds={meshBridge(panels, edit.panels || []).availableIds}
@@ -1508,7 +1511,7 @@ export default function AdminPanel({ shop, onLock, demo = false }) {
   const [editing, setEditing] = useState(null);
   // keep the open booking in step with live data
   const editingLive = editing ? shop.bookings.find((b) => b.id === editing.id) || editing : null;
-  const alerts = useNewBookingAlerts(shop.bookings, !demo);
+  const alerts = useNewBookingAlerts(shop.bookings, !demo || !!DEMO_STUDIO);
 
   const groups = [
     ["Run the studio", [
@@ -1556,7 +1559,12 @@ export default function AdminPanel({ shop, onLock, demo = false }) {
         <NewBookingBanner fresh={alerts.fresh} onOpen={setEditing} onDismiss={alerts.dismiss} />
         {demo && (
           <p className="px-4 sm:px-6 py-1.5 text-[13px] text-[color:var(--ink-2)] border-t border-[color:var(--line-soft)]">
-            Demo with sample jobs. Try anything: changes stay on this screen and reset when you reload.
+            {DEMO_STUDIO ? (
+              <>
+                Demo with sample jobs. Bookings made on the <a href={`/${DEMO_STUDIO}`} target="_blank" rel="noopener" className="underline text-white">customer page</a> in this browser show up here.{" "}
+                <button type="button" onClick={() => resetDemoStudio(DEMO_STUDIO)} className="underline hover:text-white">Reset demo</button>
+              </>
+            ) : "Demo with sample jobs. Try anything: changes stay on this screen and reset when you reload."}
           </p>
         )}
         {/* Phone: one scrolling row of sections */}

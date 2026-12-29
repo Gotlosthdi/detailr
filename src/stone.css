@@ -1,0 +1,106 @@
+/* stone.css: the "stone" look, for demo studios that ask for it
+   (html[data-look="stone"], set in src/demos/index.js). Black obsidian with
+   lit veins behind everything, clear glass buttons, and one painted button
+   for the main action. Borrowed from the SK Productions site. */
+
+html[data-look="stone"] {
+  --film: rgb(5 7 12 / 0.86);
+  --film-raised: rgb(8 11 18 / 0.92);
+  --line: rgb(255 255 255 / 0.16);
+  --line-soft: rgb(255 255 255 / 0.1);
+  --ink-2: #bcc3cf;
+  --ink-3: #969eac;
+}
+html[data-look="stone"] .display { font-weight: 600; letter-spacing: -0.035em; line-height: 1; }
+
+/* The wall. The veil keeps text readable wherever a vein passes behind it. */
+html[data-look="stone"] .mat { background: #000 url("/studio/stone.webp") center / cover no-repeat; }
+html[data-look="stone"] .mat-fade { background: linear-gradient(180deg, rgb(0 0 0 / 0.42), rgb(0 0 0 / 0.66) 45%, rgb(0 0 0 / 0.6)); }
+
+/* Working screens (booking, tracking, admin) keep the stone further back */
+html[data-look="stone"] #root:not(:has(.home-hero)) .mat-fade { background: linear-gradient(180deg, rgb(0 0 0 / 0.62), rgb(0 0 0 / 0.82) 30%); }
+html[data-look="stone"] body { font-feature-settings: normal; }
+html[data-look="stone"] .tnum { font-variant-numeric: normal; } /* its tabular zeros are slashed, which looks odd in prices */
+
+/* Clear glass */
+html[data-look="stone"] .btn-ghost,
+html[data-look="stone"] .glass-tabs {
+  border: 0;
+  color: #fff;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.07) 42%, rgb(255 255 255 / 0.05) 62%, rgb(255 255 255 / 0.14)), rgb(8 10 16 / 0.5);
+  box-shadow:
+    inset 0 0 0 0.5px rgb(255 255 255 / 0.3),
+    inset 1.4px 1.6px 0.6px -1px rgb(255 255 255 / 0.9),
+    inset -1.4px -1.6px 0.6px -1px rgb(255 255 255 / 0.65),
+    inset 0 7px 9px -7px rgb(255 255 255 / 0.45),
+    inset 0 -7px 10px -7px rgb(255 255 255 / 0.25);
+}
+@media (hover: hover) {
+  html[data-look="stone"] .btn-ghost:hover { background-color: rgb(70 80 100 / 0.5); }
+}
+
+/* Painted: flake in the coat, and a strip light that passes on hover */
+html[data-look="stone"] .btn-primary {
+  color: #fff;
+  background:
+    linear-gradient(105deg, transparent 40%, rgb(255 255 255 / 0.6) 48%, rgb(255 255 255 / 0.25) 53%, transparent 58%) 112% 0 / 320% 100% no-repeat,
+    url("/studio/flake.webp") 0 0 / 150px,
+    linear-gradient(178deg, #4a7dfb 0%, #2b62ea 24%, #1d4ed0 62%, #173c9e 100%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), inset 0 -1px 1px rgb(4 14 50 / 0.6), 0 1.2rem 1.6rem -1rem rgb(0 0 0 / 0.9);
+  transition: transform 0.25s var(--ease-out), background-position 0.9s var(--ease-out), opacity 0.2s;
+}
+@media (hover: hover) {
+  html[data-look="stone"] .btn-primary:hover { background-position: 8% 0, 0 0, 0 0; }
+}
+
+/* Size switch */
+.glass-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 4px; border-radius: 999px; }
+.glass-tabs button {
+  min-height: 44px; padding: 0 1rem; border-radius: 999px; white-space: nowrap;
+  font-size: 15px; font-weight: 560; color: var(--ink-2); transition: color 0.2s, background-color 0.2s;
+}
+.glass-tabs button[aria-pressed="true"] { color: #05070c; background: #fff; }
+@media (max-width: 639px) { .glass-tabs button { padding: 0 0.4rem; font-size: 14px; } }
+
+/* One dark slab for a list, rather than a card for every line */
+.slab { background: rgb(4 6 10 / 0.88); border: 1px solid var(--line); border-radius: var(--radius-lg); overflow: hidden; }
+.slab > li + li { border-top: 1px solid var(--line-soft); }
+.slab > li > button {
+  width: 100%; min-height: 84px; padding: 1.1rem 1.25rem; text-align: left;
+  display: flex; align-items: center; justify-content: space-between; gap: 1.25rem; transition: background-color 0.2s;
+}
+.slab-arrow { color: var(--ink-3); transition: transform 0.25s var(--ease-out), color 0.2s; }
+@media (min-width: 640px) { .slab > li > button { padding: 1.25rem 1.75rem; } }
+@media (hover: hover) {
+  .slab > li > button:hover { background: rgb(var(--accent-rgb) / 0.16); }
+  .slab > li > button:hover .slab-arrow { color: #fff; transform: translateX(4px); }
+}
+.slab > li > button:focus-visible { outline-offset: -3px; }
+.slab-steps > li { padding: 1.1rem 1.5rem; }
+
+/* The studio's own photo, fading into the stone */
+.home-hero { position: relative; padding-bottom: 1rem; }
+.home-photo { position: relative; aspect-ratio: 1 / 1; max-height: 30rem; width: 100%; margin-top: -68px; margin-bottom: -4.5rem; overflow: hidden;
+  -webkit-mask-image: linear-gradient(#000 45%, transparent 96%); mask-image: linear-gradient(#000 45%, transparent 96%); }
+.home-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgb(0 0 0 / 0.72), transparent 34%); }
+.home-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 56% 50%; }
+@media (min-width: 1024px) {
+  .home-hero { min-height: min(46rem, calc(100vh - 106px)); display: grid; align-items: center; padding-bottom: 3rem; }
+  .home-hero > :last-child { width: 100%; }
+  .home-photo {
+    position: absolute; inset: -68px 0 0 30%; width: auto; max-height: none; margin: 0; aspect-ratio: auto;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 46%), linear-gradient(#000 62%, transparent); -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(90deg, transparent, #000 46%), linear-gradient(#000 62%, transparent); mask-composite: intersect;
+  }
+  .home-photo img { object-position: 70% 50%; }
+}
+
+.home-shot { position: relative; display: block; overflow: hidden; border-radius: var(--radius-lg); text-align: left; height: clamp(20rem, 42vw, 30rem); }
+.home-shot img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.7s var(--ease-out); }
+.home-shot-text { position: absolute; inset: auto 0 0; padding: 5rem 1.5rem 1.4rem; background: linear-gradient(transparent, rgb(0 0 0 / 0.86) 60%); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) { .home-shot:hover img { transform: scale(1.03); } }
+
+/* Colour film: the frame takes the chosen colour instead of the sampler stripes */
+html[data-look="stone"] .fx-ambient-colour .fx-stripes { display: none; }
+html[data-look="stone"] .fx-ambient-colour .fx-frame { background: var(--film-colour); padding: 3px; animation: none; }
+html[data-look="stone"] .fx-wipe-film[data-look="colour"] { background: var(--film-colour); }

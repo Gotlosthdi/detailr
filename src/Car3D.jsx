@@ -9,6 +9,7 @@
 //   selectedPanels : mesh ids currently selected
 //   onToggle(id)   : called with a mesh id when a surface is tapped
 //   availableIds   : mesh ids that can be picked (null = all)
+//   hologram       : draw parts without film as a blueprint (off when the whole car is covered)
 //   labels         : optional { meshId: "Hood" } names for the hover label
 //   finish         : gloss | matte | satin | colour
 //   filmColor      : hex, used when finish is colour
@@ -117,13 +118,14 @@ varying vec2 vUv0;
 `;
 
 export default function Car3D({
-  bodyType = "sedan", selectedPanels = [], onToggle, availableIds = null, labels = null,
+  bodyType = "sedan", selectedPanels = [], onToggle, availableIds = null, labels = null, hologram = true,
   finish = "gloss", filmColor = "#1fb6ff", paint = "#e9e9ea", homeYaw = null,
 }) {
   const mountRef = useRef(null);
   const apiRef = useRef({});
   const onToggleRef = useRef(onToggle);
   const selectedRef = useRef(selectedPanels);
+  const blueprint = useRef(hologram);
   const labelsRef = useRef(labels);
   const lookRef = useRef({ finish, filmColor, paint });
   const [hover, setHover] = useState(null);
@@ -191,7 +193,7 @@ export default function Car3D({
       uOrigin: { value: uOrigin }, uRad: { value: uRad }, uAlpha: { value: uAlpha },
       uHover: { value: -1 }, uTime: { value: 0 }, uLift: { value: 1 },
       uFilm: { value: new THREE.Color(lookRef.current.filmColor) }, uTint: { value: 0 },
-      uAccent: { value: accent.clone() }, uHolo: { value: 1 }, uDebug: { value: window.__zoneDebug ? 1 : 0 },
+      uAccent: { value: accent.clone() }, uHolo: { value: blueprint.current ? 1 : 0 }, uDebug: { value: window.__zoneDebug ? 1 : 0 },
     };
 
     const state = { P: null, size: new THREE.Vector3(1, 1.5, LENGTH), centroids: [], samples: [], baseMat: null, filmMat: null, mesh: null, film: null, albedo: null };
